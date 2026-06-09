@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bike Safety Ride Monitor</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0f172a;
+      color: #111827;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: #f8fafc;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pages {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+    }
+
+    .pages::-webkit-scrollbar {
+      display: none;
+    }
+
+    .page {
+      min-width: 100%;
+      height: 100vh;
+      overflow-y: auto;
+      scroll-snap-align: start;
+      padding: 24px 18px 28px;
+      background: #f8fafc;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      color: #111827;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .page-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .page-title-row h2 {
+      margin: 0;
+      font-size: 22px;
+      color: #111827;
+    }
+
+    .swipe-hint {
+      font-size: 12px;
+      color: white;
+      background: #111827;
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .main-status {
+      background: white;
+      padding: 20px;
+      border-radius: 22px;
+      margin-bottom: 16px;
+      text-align: center;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+      border: 2px solid #22c55e;
+      transition: 0.25s ease;
+    }
+
+    .main-status p {
+      margin: 0;
+      font-size: 15px;
+      color: #6b7280;
+    }
+
+    .main-status h2 {
+      margin: 10px 0 0;
+      font-size: 28px;
+      color: #16a34a;
+    }
+
+    .collision-warning {
+      background: #fee2e2;
+      border-color: #dc2626;
+    }
+
+    .collision-warning h2 {
+      color: #dc2626;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 16px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      background: #111827;
+    }
+
+    .gps-btn {
+      background: #16a34a;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .button-row button {
+      margin-bottom: 0;
+    }
+
+    /* ========================= */
+    /* G FORCE METER             */
+    /* ========================= */
+
+    .gforce-panel {
+      background: white;
+      padding: 16px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .gforce-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .gforce-header p {
+      margin: 0;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .hud-tag {
+      font-size: 12px;
+      color: white;
+      background: #111827;
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .meter-wrapper {
+      position: relative;
+      background: #0f172a;
+      border-radius: 24px;
+      padding: 12px;
+      min-height: 290px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .meter-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+    }
+
+    .meter-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .meter-value {
+      position: absolute;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.25);
+    }
+
+    .meter-label {
+      position: absolute;
+      color: #d1d5db;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+
+    .meter-top-value {
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .meter-left-value {
+      top: 50%;
+      left: 18px;
+      transform: translateY(-50%);
+    }
+
+    .meter-right-value {
+      top: 50%;
+      right: 18px;
+      transform: translateY(-50%);
+    }
+
+    .meter-bottom-value {
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .meter-left-label {
+      top: 52px;
+      left: 24px;
+      transform: rotate(-45deg);
+    }
+
+    .meter-right-label {
+      top: 52px;
+      right: 20px;
+      transform: rotate(45deg);
+    }
+
+    .meter-brake-label {
+      bottom: 38px;
+      left: 30px;
+      color: #fb923c;
+      transform: rotate(28deg);
+    }
+
+    .meter-accel-label {
+      bottom: 32px;
+      right: 18px;
+      transform: rotate(-30deg);
+    }
+
+    .meter-scale-label {
+      position: absolute;
+      right: 16px;
+      bottom: 10px;
+      color: white;
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* ========================= */
+    /* STATS                     */
+    /* ========================= */
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stats-grid.three {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 16px;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    .stat-card p {
+      margin: 0;
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    .stat-card h2 {
+      margin: 8px 0 0;
+      font-size: 22px;
+      color: #111827;
+    }
+
+    .event-normal {
+      color: #16a34a !important;
+    }
+
+    .event-strong {
+      color: #d97706 !important;
+    }
+
+    .event-collision {
+      color: #dc2626 !important;
+    }
+
+    .info-card {
+      background: white;
+      padding: 18px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .info-card p {
+      margin: 0;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .info-card h2 {
+      margin: 8px 0 0;
+      font-size: 24px;
+      color: #111827;
+    }
+
+    /* ========================= */
+    /* HISTORY CHART             */
+    /* ========================= */
+
+    .history-card {
+      background: white;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .history-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .history-title-row h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #111827;
+    }
+
+    .history-title-row span {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .history-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+    }
+
+    .trip-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .device-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .device-row:last-child {
+      border-bottom: none;
+    }
+
+    .device-row span {
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .device-row strong {
+      color: #111827;
+      font-size: 14px;
+      text-align: right;
+    }
+
+    .small-text {
+      font-size: 13px;
+      color: #6b7280;
+      text-align: center;
+      margin-top: 16px;
+      line-height: 1.5;
+    }
+
+    .dots {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+
+    .dot.active {
+      background: #2563eb;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="phone">
+    <div class="pages" id="pages">
+      <!-- ================= PAGE 1 ================= -->
+      <section class="page">
+        <header>
+          <h1>Bike Safety Monitor</h1>
+          <p class="subtitle">PSoC 6 BLE + LIS3DH + Phone GPS</p>
+        </header>
+
+        <section class="main-status" id="statusCard">
+          <p>Impact Status</p>
+          <h2 id="collisionStatus">NORMAL</h2>
+        </section>
+
+        <div class="button-row">
+          <button id="connectBtn">Connect BLE</button>
+          <button id="gpsBtn" class="gps-btn">Start GPS</button>
+        </div>
+
+        <section class="gforce-panel">
+          <div class="gforce-header">
+            <p>Live G-Force Meter</p>
+            <span class="hud-tag">Ride Mode</span>
+          </div>
+
+          <div class="meter-wrapper">
+            <canvas id="gMeterCanvas" class="meter-canvas" width="360" height="280"></canvas>
+
+            <div class="meter-overlay">
+              <div class="meter-value meter-top-value" id="brakeValue">0.00</div>
+              <div class="meter-value meter-left-value" id="leftValue">0.00</div>
+              <div class="meter-value meter-right-value" id="rightValue">0.00</div>
+              <div class="meter-value meter-bottom-value" id="accelValue">0.00</div>
+
+              <div class="meter-label meter-left-label">LEFT</div>
+              <div class="meter-label meter-right-label">RIGHT</div>
+              <div class="meter-label meter-brake-label">BRAKE</div>
+              <div class="meter-label meter-accel-label">ACCELERATOR</div>
+
+              <div class="meter-scale-label">0.5G</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="stats-grid three">
+          <div class="stat-card">
+            <p>Current G</p>
+            <h2 id="currentG">0.00g</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Max G</p>
+            <h2 id="maxG">0.00g</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Event</p>
+            <h2 id="gEvent" class="event-normal">NORMAL</h2>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <p>Speed</p>
+            <h2 id="speedDisplay">0.0 km/h</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Distance</p>
+            <h2 id="distanceDisplay">0.00 km</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Ride Time</p>
+            <h2 id="rideTimeDisplay">00:00</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>GPS Status</p>
+            <h2 id="gpsStatusDisplay">OFF</h2>
+          </div>
+        </div>
+
+        <button id="resetBtn" class="secondary-btn">Reset Ride</button>
+
+        <p class="small-text">
+          Swipe left for G-force history and device status.
+        </p>
+      </section>
+
+      <!-- ================= PAGE 2 ================= -->
+      <section class="page">
+        <div class="page-title-row">
+          <h2>Trip History</h2>
+          <span class="swipe-hint">Swipe -></span>
+        </div>
+
+        <section class="history-card">
+          <div class="history-title-row">
+            <h3>History G-Force Curve</h3>
+            <span>Recent 60 samples</span>
+          </div>
+
+          <canvas id="historyCanvas" class="history-canvas" width="360" height="190"></canvas>
+
+          <p class="small-text">
+            This curve shows recent G-force changes during the ride.
+          </p>
+        </section>
+
+        <div class="trip-summary">
+          <div class="stat-card">
+            <p>Peak G</p>
+            <h2 id="peakGHistory">0.00g</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Avg G</p>
+            <h2 id="avgGHistory">0.00g</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Ride Distance</p>
+            <h2 id="historyDistance">0.00 km</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Max Speed</p>
+            <h2 id="maxSpeedDisplay">0.0 km/h</h2>
+          </div>
+        </div>
+
+        <section class="info-card">
+          <p>Last Impact Event</p>
+          <h2 id="lastImpactDisplay">No impact detected</h2>
+        </section>
+      </section>
+
+      <!-- ================= PAGE 3 ================= -->
+      <section class="page">
+        <div class="page-title-row">
+          <h2>Device Status</h2>
+          <span class="swipe-hint">Status</span>
+        </div>
+
+        <section class="info-card">
+          <div class="device-row">
+            <span>BLE Status</span>
+            <strong id="bleStatusDisplay">Not connected</strong>
+          </div>
+
+          <div class="device-row">
+            <span>GPS Source</span>
+            <strong>Phone GPS</strong>
+          </div>
+
+          <div class="device-row">
+            <span>Sensor</span>
+            <strong>LIS3DH Accelerometer</strong>
+          </div>
+
+          <div class="device-row">
+            <span>Board</span>
+            <strong>PSoC 6 BLE</strong>
+          </div>
+
+          <div class="device-row">
+            <span>Battery</span>
+            <strong id="batteryDisplay">Not connected</strong>
+          </div>
+
+          <div class="device-row">
+            <span>G-force Data</span>
+            <strong id="gDataStatusDisplay">Waiting for BLE</strong>
+          </div>
+
+          <div class="device-row">
+            <span>Emergency Alert</span>
+            <strong id="alertReadyDisplay">Ready</strong>
+          </div>
+
+          <div class="device-row">
+            <span>System Message</span>
+            <strong id="messageDisplay">Ready</strong>
+          </div>
+        </section>
+
+        <section class="info-card">
+          <p>Design Note</p>
+          <h2 style="font-size: 18px; line-height: 1.4;">
+            GPS comes from the phone. The PSoC board sends G-force data through BLE.
+          </h2>
+        </section>
+      </section>
+    </div>
+
+    <div class="dots">
+      <div class="dot active" id="dot0"></div>
+      <div class="dot" id="dot1"></div>
+      <div class="dot" id="dot2"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================= */
+    /* GLOBAL STATE              */
+    /* ========================= */
+
+    let running = false;
+    let timer = null;
+
+    let gpsRunning = false;
+    let gpsWatchId = null;
+    let lastPosition = null;
+    let totalDistanceMeters = 0;
+    let maxSpeedKmh = 0;
+
+    let rideStartTime = null;
+    let rideTimer = null;
+
+    let maxG = 0;
+    let gHistory = [0];
+    let vectorTrail = [{ gx: 0, gy: 0 }];
+    let lastImpactTime = null;
+
+    let bleDevice = null;
+    let bleServer = null;
+    let gForceCharacteristic = null;
+
+    const BIKE_SERVICE_UUID = "8ceb21c9-6d79-4991-827d-d0030a1f177c";
+    const GFORCE_CHAR_UUID = "861034f7-afb1-44bc-bfad-f24bd381df1b";
+
+    const CRASH_THRESHOLD = 16.0;
+    const CRASH_THRESHOLD_G = CRASH_THRESHOLD / 9.81;
+    const STRONG_G_THRESHOLD = 1.20;
+    const MAX_DISPLAY_G = 2.5;
+
+    /* ========================= */
+    /* DOM ELEMENTS              */
+    /* ========================= */
+
+    const pages = document.getElementById("pages");
+    const dots = [
+      document.getElementById("dot0"),
+      document.getElementById("dot1"),
+      document.getElementById("dot2")
+    ];
+
+    const connectBtn = document.getElementById("connectBtn");
+    const gpsBtn = document.getElementById("gpsBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const statusCard = document.getElementById("statusCard");
+    const collisionStatus = document.getElementById("collisionStatus");
+
+    const currentGDisplay = document.getElementById("currentG");
+    const maxGDisplay = document.getElementById("maxG");
+    const gEventDisplay = document.getElementById("gEvent");
+
+    const speedDisplay = document.getElementById("speedDisplay");
+    const distanceDisplay = document.getElementById("distanceDisplay");
+    const rideTimeDisplay = document.getElementById("rideTimeDisplay");
+    const gpsStatusDisplay = document.getElementById("gpsStatusDisplay");
+
+    const peakGHistory = document.getElementById("peakGHistory");
+    const avgGHistory = document.getElementById("avgGHistory");
+    const historyDistance = document.getElementById("historyDistance");
+    const maxSpeedDisplay = document.getElementById("maxSpeedDisplay");
+    const lastImpactDisplay = document.getElementById("lastImpactDisplay");
+
+    const bleStatusDisplay = document.getElementById("bleStatusDisplay");
+    const batteryDisplay = document.getElementById("batteryDisplay");
+    const gDataStatusDisplay = document.getElementById("gDataStatusDisplay");
+    const alertReadyDisplay = document.getElementById("alertReadyDisplay");
+    const messageDisplay = document.getElementById("messageDisplay");
+
+    const leftValueDisplay = document.getElementById("leftValue");
+    const rightValueDisplay = document.getElementById("rightValue");
+    const brakeValueDisplay = document.getElementById("brakeValue");
+    const accelValueDisplay = document.getElementById("accelValue");
+
+    const gMeterCanvas = document.getElementById("gMeterCanvas");
+    const meterCtx = gMeterCanvas.getContext("2d");
+
+    const historyCanvas = document.getElementById("historyCanvas");
+    const historyCtx = historyCanvas.getContext("2d");
+
+    /* ========================= */
+    /* EVENT LISTENERS           */
+    /* ========================= */
+
+    connectBtn.addEventListener("click", function () {
+      if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        disconnectBLE();
+      } else {
+        connectBLE();
+      }
+    });
+
+    gpsBtn.addEventListener("click", function () {
+      if (!gpsRunning) {
+        startGPS();
+      } else {
+        stopGPS();
+      }
+    });
+
+    resetBtn.addEventListener("click", function () {
+      resetRide();
+    });
+
+    pages.addEventListener("scroll", function () {
+      const pageIndex = Math.round(pages.scrollLeft / pages.clientWidth);
+      dots.forEach(function (dot, index) {
+        dot.classList.toggle("active", index === pageIndex);
+      });
+    });
+
+    /* ========================= */
+    /* PSoC BLE                  */
+    /* ========================= */
+
+    async function connectBLE() {
+      if (!window.isSecureContext) {
+        messageDisplay.textContent = "Open this page with HTTPS or localhost";
+        bleStatusDisplay.textContent = "Secure page required";
+        gDataStatusDisplay.textContent = "BLE blocked";
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        messageDisplay.textContent = "Web Bluetooth not supported";
+        bleStatusDisplay.textContent = "BLE unavailable";
+        gDataStatusDisplay.textContent = "Use Chrome Android";
+        return;
+      }
+
+      try {
+        connectBtn.disabled = true;
+        connectBtn.textContent = "Connecting...";
+        messageDisplay.textContent = "Selecting BikeSafety BLE device";
+        bleStatusDisplay.textContent = "Connecting";
+
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: "BikeSafety" }],
+          optionalServices: [BIKE_SERVICE_UUID]
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", handleBLEDisconnected);
+        bleServer = await bleDevice.gatt.connect();
+
+        const bikeService = await bleServer.getPrimaryService(BIKE_SERVICE_UUID);
+        gForceCharacteristic = await bikeService.getCharacteristic(GFORCE_CHAR_UUID);
+
+        gForceCharacteristic.addEventListener(
+          "characteristicvaluechanged",
+          handleGForceNotification
+        );
+
+        await gForceCharacteristic.startNotifications();
+
+        running = true;
+        stopGSimulation();
+        startRideTimer();
+
+        connectBtn.textContent = "Disconnect BLE";
+        bleStatusDisplay.textContent = "Connected";
+        gDataStatusDisplay.textContent = "Live BLE Data";
+        batteryDisplay.textContent = "BLE active";
+        messageDisplay.textContent = "Waiting for G-force data";
+      } catch (error) {
+        running = false;
+        connectBtn.textContent = "Connect BLE";
+        bleStatusDisplay.textContent = "Not connected";
+        gDataStatusDisplay.textContent = "Waiting for BLE";
+        if (error && error.name === "SecurityError") {
+          messageDisplay.textContent = "Tap Connect directly in phone Chrome";
+        } else if (error && error.name === "NotFoundError") {
+          messageDisplay.textContent = "No BikeSafety device selected";
+        } else {
+          messageDisplay.textContent = "BLE connection failed";
+        }
+        console.error(error);
+      } finally {
+        connectBtn.disabled = false;
+      }
+    }
+
+    function disconnectBLE() {
+      if (gForceCharacteristic) {
+        gForceCharacteristic.removeEventListener(
+          "characteristicvaluechanged",
+          handleGForceNotification
+        );
+      }
+
+      if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+      } else {
+        handleBLEDisconnected();
+      }
+    }
+
+    function handleBLEDisconnected() {
+      running = false;
+      bleServer = null;
+      gForceCharacteristic = null;
+
+      connectBtn.disabled = false;
+      connectBtn.textContent = "Connect BLE";
+      bleStatusDisplay.textContent = "Not connected";
+      gDataStatusDisplay.textContent = "Waiting for BLE";
+      batteryDisplay.textContent = "Not connected";
+      messageDisplay.textContent = "BLE disconnected";
+    }
+
+    function handleGForceNotification(event) {
+      let data;
+
+      try {
+        data = parseGForcePacket(event.target.value);
+      } catch (error) {
+        messageDisplay.textContent = "Invalid BLE data packet";
+        gDataStatusDisplay.textContent = "Packet error";
+        console.error(error);
+        return;
+      }
+
+      updateGForceUI(data.gx, data.gy, data.totalG, data.crash);
+
+      if (data.mode) {
+        messageDisplay.textContent = "Exercise mode active";
+      }
+    }
+
+    function parseGForcePacket(value) {
+      if (value.byteLength < 8) {
+        throw new Error("Invalid GForceData packet length");
+      }
+
+      const gxMg = value.getInt16(0, true);
+      const gyMg = value.getInt16(2, true);
+      const magMg = value.getUint16(4, true);
+
+      return {
+        gx: gxMg / 1000,
+        gy: gyMg / 1000,
+        totalG: magMg / 1000,
+        crash: value.getUint8(6) !== 0,
+        mode: value.getUint8(7) !== 0
+      };
+    }
+
+    /* ========================= */
+    /* G-FORCE SIMULATION        */
+    /* ========================= */
+
+    function startGSimulation() {
+      timer = setInterval(function () {
+        const force = generateForceVector();
+        const magnitude = force.totalG * 9.81;
+        const collision = magnitude >= CRASH_THRESHOLD;
+
+        updateGForceUI(force.gx, force.gy, force.totalG, collision);
+      }, 50);
+    }
+
+    function stopGSimulation() {
+      clearInterval(timer);
+    }
+
+    function generateForceVector() {
+      const chance = Math.random();
+      let gx = 0;
+      let gy = 0;
+
+      if (chance > 0.985) {
+        const angle = Math.random() * Math.PI * 2;
+        const totalG = randomNumber(1.70, 2.35);
+        gx = Math.cos(angle) * totalG;
+        gy = Math.sin(angle) * totalG;
+      } else {
+        gx = randomNumber(-0.32, 0.32);
+        gy = randomNumber(-0.42, 0.42);
+
+        if (Math.random() > 0.75) {
+          gx += randomNumber(-0.28, 0.28);
+          gy += randomNumber(-0.30, 0.30);
+        }
+      }
+
+      const totalG = Math.sqrt(gx * gx + gy * gy);
+      return { gx, gy, totalG };
+    }
+
+    function updateGForceUI(gx, gy, totalG, collision) {
+      const leftG = Math.max(0, -gx);
+      const rightG = Math.max(0, gx);
+      const brakeG = Math.max(0, -gy);
+      const accelG = Math.max(0, gy);
+
+      leftValueDisplay.textContent = leftG.toFixed(2);
+      rightValueDisplay.textContent = rightG.toFixed(2);
+      brakeValueDisplay.textContent = brakeG.toFixed(2);
+      accelValueDisplay.textContent = accelG.toFixed(2);
+
+      currentGDisplay.textContent = totalG.toFixed(2) + "g";
+
+      if (totalG > maxG) {
+        maxG = totalG;
+      }
+
+      maxGDisplay.textContent = maxG.toFixed(2) + "g";
+      peakGHistory.textContent = maxG.toFixed(2) + "g";
+
+      let eventName = "NORMAL";
+      let eventClass = "event-normal";
+
+      if (collision) {
+        eventName = "IMPACT";
+        eventClass = "event-collision";
+        lastImpactTime = new Date();
+        lastImpactDisplay.textContent =
+          maxG.toFixed(2) + "g at " + lastImpactTime.toLocaleTimeString();
+      } else if (totalG >= STRONG_G_THRESHOLD) {
+        eventName = "STRONG";
+        eventClass = "event-strong";
+      }
+
+      gEventDisplay.textContent = eventName;
+      gEventDisplay.className = eventClass;
+
+      if (collision) {
+        statusCard.classList.add("collision-warning");
+        collisionStatus.textContent = "IMPACT DETECTED";
+        messageDisplay.textContent = "Warning: impact detected";
+        alertReadyDisplay.textContent = "Impact detected";
+      } else {
+        statusCard.classList.remove("collision-warning");
+        collisionStatus.textContent = "NORMAL";
+
+        if (running) {
+          messageDisplay.textContent = "Monitoring ride";
+          alertReadyDisplay.textContent = "Ready";
+        }
+      }
+
+      vectorTrail.push({ gx, gy });
+      if (vectorTrail.length > 18) {
+        vectorTrail.shift();
+      }
+
+      gHistory.push(totalG);
+      if (gHistory.length > 60) {
+        gHistory.shift();
+      }
+
+      updateGHistoryStats();
+      drawGMeter(gx, gy);
+      drawHistoryChart();
+    }
+
+    /* ========================= */
+    /* PHONE GPS                 */
+    /* ========================= */
+
+    function startGPS() {
+      if (!navigator.geolocation) {
+        gpsStatusDisplay.textContent = "NO GPS";
+        messageDisplay.textContent = "GPS not supported";
+        return;
+      }
+
+      gpsStatusDisplay.textContent = "WAIT";
+      messageDisplay.textContent = "Requesting GPS permission";
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        function (position) {
+          gpsRunning = true;
+          gpsBtn.textContent = "Stop GPS";
+          gpsStatusDisplay.textContent = "ACTIVE";
+          messageDisplay.textContent = "Phone GPS active";
+
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          const speedMps = position.coords.speed;
+
+          if (lastPosition) {
+            const segmentDistance = calculateDistance(
+              lastPosition.lat,
+              lastPosition.lon,
+              lat,
+              lon
+            );
+
+            if (segmentDistance > 0.5 && segmentDistance < 80) {
+              totalDistanceMeters += segmentDistance;
+            }
+          }
+
+          lastPosition = { lat, lon };
+
+          let speedKmh = 0;
+
+          if (speedMps !== null && speedMps >= 0) {
+            speedKmh = speedMps * 3.6;
+          }
+
+          if (speedKmh > maxSpeedKmh) {
+            maxSpeedKmh = speedKmh;
+          }
+
+          updateGPSUI(speedKmh);
+          startRideTimer();
+        },
+        function (error) {
+          gpsRunning = false;
+          gpsBtn.textContent = "Start GPS";
+
+          if (error.code === error.PERMISSION_DENIED) {
+            gpsStatusDisplay.textContent = "DENIED";
+            messageDisplay.textContent = "GPS permission denied";
+          } else {
+            gpsStatusDisplay.textContent = "ERROR";
+            messageDisplay.textContent = "GPS error";
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 1000,
+          timeout: 10000
+        }
+      );
+    }
+
+    function stopGPS() {
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+      }
+
+      gpsWatchId = null;
+      gpsRunning = false;
+      gpsBtn.textContent = "Start GPS";
+      gpsStatusDisplay.textContent = "OFF";
+      messageDisplay.textContent = "GPS stopped";
+    }
+
+    function updateGPSUI(speedKmh) {
+      speedDisplay.textContent = speedKmh.toFixed(1) + " km/h";
+      distanceDisplay.textContent = (totalDistanceMeters / 1000).toFixed(2) + " km";
+      historyDistance.textContent = (totalDistanceMeters / 1000).toFixed(2) + " km";
+      maxSpeedDisplay.textContent = maxSpeedKmh.toFixed(1) + " km/h";
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = function (degree) {
+        return degree * Math.PI / 180;
+      };
+
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) *
+        Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+      return R * c;
+    }
+
+    /* ========================= */
+    /* RIDE TIMER                */
+    /* ========================= */
+
+    function startRideTimer() {
+      if (rideStartTime !== null) return;
+
+      rideStartTime = Date.now();
+
+      rideTimer = setInterval(function () {
+        const elapsedSeconds = Math.floor((Date.now() - rideStartTime) / 1000);
+        rideTimeDisplay.textContent = formatRideTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopRideTimer() {
+      clearInterval(rideTimer);
+      rideTimer = null;
+      rideStartTime = null;
+    }
+
+    function formatRideTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+
+      return String(minutes).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+    }
+
+    /* ========================= */
+    /* DRAW G-FORCE METER        */
+    /* ========================= */
+
+    function drawGMeter(gx, gy) {
+      const w = gMeterCanvas.width;
+      const h = gMeterCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = 92;
+
+      meterCtx.clearRect(0, 0, w, h);
+
+      meterCtx.fillStyle = "#0b1220";
+      meterCtx.fillRect(0, 0, w, h);
+
+      meterCtx.strokeStyle = "rgba(255,255,255,0.10)";
+      meterCtx.lineWidth = 24;
+      meterCtx.beginPath();
+      meterCtx.arc(cx, cy, radius + 18, 0, Math.PI * 2);
+      meterCtx.stroke();
+
+      meterCtx.strokeStyle = "rgba(255,255,255,0.85)";
+      meterCtx.lineWidth = 3;
+      meterCtx.beginPath();
+      meterCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+      meterCtx.stroke();
+
+      meterCtx.strokeStyle = "rgba(255,255,255,0.60)";
+      meterCtx.lineWidth = 2;
+
+      meterCtx.beginPath();
+      meterCtx.arc(cx, cy, radius * 0.67, 0, Math.PI * 2);
+      meterCtx.stroke();
+
+      meterCtx.beginPath();
+      meterCtx.arc(cx, cy, radius * 0.33, 0, Math.PI * 2);
+      meterCtx.stroke();
+
+      meterCtx.strokeStyle = "rgba(255,255,255,0.85)";
+      meterCtx.lineWidth = 3;
+      meterCtx.beginPath();
+      meterCtx.moveTo(cx - radius, cy);
+      meterCtx.lineTo(cx + radius, cy);
+      meterCtx.moveTo(cx, cy - radius);
+      meterCtx.lineTo(cx, cy + radius);
+      meterCtx.stroke();
+
+      if (vectorTrail.length > 1) {
+        meterCtx.beginPath();
+
+        vectorTrail.forEach(function (point, index) {
+          const px =
+            cx +
+            (clamp(point.gx, -MAX_DISPLAY_G, MAX_DISPLAY_G) / MAX_DISPLAY_G) *
+              radius;
+          const py =
+            cy +
+            (clamp(point.gy, -MAX_DISPLAY_G, MAX_DISPLAY_G) / MAX_DISPLAY_G) *
+              radius;
+
+          if (index === 0) {
+            meterCtx.moveTo(px, py);
+          } else {
+            meterCtx.lineTo(px, py);
+          }
+        });
+
+        meterCtx.strokeStyle = "#ff8a65";
+        meterCtx.lineWidth = 4;
+        meterCtx.stroke();
+      }
+
+      meterCtx.fillStyle = "white";
+      meterCtx.beginPath();
+      meterCtx.arc(cx, cy, 8, 0, Math.PI * 2);
+      meterCtx.fill();
+
+      const currentX =
+        cx + (clamp(gx, -MAX_DISPLAY_G, MAX_DISPLAY_G) / MAX_DISPLAY_G) * radius;
+      const currentY =
+        cy + (clamp(gy, -MAX_DISPLAY_G, MAX_DISPLAY_G) / MAX_DISPLAY_G) * radius;
+
+      meterCtx.fillStyle = "#ff7043";
+      meterCtx.beginPath();
+      meterCtx.arc(currentX, currentY, 6, 0, Math.PI * 2);
+      meterCtx.fill();
+    }
+
+    /* ========================= */
+    /* DRAW HISTORY CHART        */
+    /* ========================= */
+
+    function drawHistoryChart() {
+      const w = historyCanvas.width;
+      const h = historyCanvas.height;
+      const padding = 30;
+
+      historyCtx.clearRect(0, 0, w, h);
+
+      historyCtx.fillStyle = "#ffffff";
+      historyCtx.fillRect(0, 0, w, h);
+
+      historyCtx.strokeStyle = "#e5e7eb";
+      historyCtx.lineWidth = 1;
+
+      for (let i = 0; i <= 4; i++) {
+        const y = padding + ((h - padding * 2) / 4) * i;
+        historyCtx.beginPath();
+        historyCtx.moveTo(padding, y);
+        historyCtx.lineTo(w - padding, y);
+        historyCtx.stroke();
+      }
+
+      for (let i = 0; i <= 5; i++) {
+        const x = padding + ((w - padding * 2) / 5) * i;
+        historyCtx.beginPath();
+        historyCtx.moveTo(x, padding);
+        historyCtx.lineTo(x, h - padding);
+        historyCtx.stroke();
+      }
+
+      const thresholdY = mapValue(CRASH_THRESHOLD_G, 0, MAX_DISPLAY_G, h - padding, padding);
+
+      historyCtx.save();
+      historyCtx.setLineDash([6, 5]);
+      historyCtx.strokeStyle = "#dc2626";
+      historyCtx.lineWidth = 1.5;
+      historyCtx.beginPath();
+      historyCtx.moveTo(padding, thresholdY);
+      historyCtx.lineTo(w - padding, thresholdY);
+      historyCtx.stroke();
+      historyCtx.restore();
+
+      historyCtx.fillStyle = "#dc2626";
+      historyCtx.font = "11px Arial";
+      historyCtx.fillText("Impact threshold", padding + 4, thresholdY - 6);
+
+      historyCtx.fillStyle = "#6b7280";
+      historyCtx.font = "11px Arial";
+      historyCtx.fillText("0g", 4, h - padding + 4);
+      historyCtx.fillText("1g", 4, mapValue(1, 0, MAX_DISPLAY_G, h - padding, padding) + 4);
+      historyCtx.fillText("2g", 4, mapValue(2, 0, MAX_DISPLAY_G, h - padding, padding) + 4);
+
+      if (gHistory.length < 2) return;
+
+      const points = gHistory.map(function (value, index) {
+        const x = padding + (index / Math.max(gHistory.length - 1, 1)) * (w - padding * 2);
+        const y = mapValue(value, 0, MAX_DISPLAY_G, h - padding, padding);
+        return { x, y };
+      });
+
+      historyCtx.beginPath();
+      historyCtx.moveTo(points[0].x, h - padding);
+      historyCtx.lineTo(points[0].x, points[0].y);
+
+      for (let i = 1; i < points.length - 1; i++) {
+        const xc = (points[i].x + points[i + 1].x) / 2;
+        const yc = (points[i].y + points[i + 1].y) / 2;
+        historyCtx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+      }
+
+      historyCtx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+      historyCtx.lineTo(points[points.length - 1].x, h - padding);
+      historyCtx.closePath();
+      historyCtx.fillStyle = "rgba(37, 99, 235, 0.12)";
+      historyCtx.fill();
+
+      historyCtx.beginPath();
+      historyCtx.moveTo(points[0].x, points[0].y);
+
+      for (let i = 1; i < points.length - 1; i++) {
+        const xc = (points[i].x + points[i + 1].x) / 2;
+        const yc = (points[i].y + points[i + 1].y) / 2;
+        historyCtx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+      }
+
+      historyCtx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+      historyCtx.strokeStyle = "#2563eb";
+      historyCtx.lineWidth = 3;
+      historyCtx.stroke();
+
+      const lastPoint = points[points.length - 1];
+      historyCtx.fillStyle = "#2563eb";
+      historyCtx.beginPath();
+      historyCtx.arc(lastPoint.x, lastPoint.y, 4.5, 0, Math.PI * 2);
+      historyCtx.fill();
+    }
+
+    function updateGHistoryStats() {
+      if (gHistory.length === 0) return;
+
+      const sum = gHistory.reduce(function (acc, value) {
+        return acc + value;
+      }, 0);
+
+      const avg = sum / gHistory.length;
+
+      avgGHistory.textContent = avg.toFixed(2) + "g";
+    }
+
+    /* ========================= */
+    /* RESET                     */
+    /* ========================= */
+
+    function resetRide() {
+      statusCard.classList.remove("collision-warning");
+      collisionStatus.textContent = "NORMAL";
+
+      maxG = 0;
+      gHistory = [0];
+      vectorTrail = [{ gx: 0, gy: 0 }];
+      lastImpactTime = null;
+
+      totalDistanceMeters = 0;
+      maxSpeedKmh = 0;
+      lastPosition = null;
+
+      currentGDisplay.textContent = "0.00g";
+      maxGDisplay.textContent = "0.00g";
+      gEventDisplay.textContent = "NORMAL";
+      gEventDisplay.className = "event-normal";
+
+      speedDisplay.textContent = "0.0 km/h";
+      distanceDisplay.textContent = "0.00 km";
+      historyDistance.textContent = "0.00 km";
+      maxSpeedDisplay.textContent = "0.0 km/h";
+
+      peakGHistory.textContent = "0.00g";
+      avgGHistory.textContent = "0.00g";
+      lastImpactDisplay.textContent = "No impact detected";
+
+      leftValueDisplay.textContent = "0.00";
+      rightValueDisplay.textContent = "0.00";
+      brakeValueDisplay.textContent = "0.00";
+      accelValueDisplay.textContent = "0.00";
+
+      messageDisplay.textContent = "Ride reset";
+      alertReadyDisplay.textContent = "Ready";
+
+      stopRideTimer();
+      rideTimeDisplay.textContent = "00:00";
+
+      drawGMeter(0, 0);
+      drawHistoryChart();
+    }
+
+    /* ========================= */
+    /* UTILITY FUNCTIONS         */
+    /* ========================= */
+
+    function mapValue(value, inMin, inMax, outMin, outMax) {
+      return outMin + ((value - inMin) * (outMax - outMin)) / (inMax - inMin);
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function randomNumber(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    /* ========================= */
+    /* INITIAL DRAW              */
+    /* ========================= */
+
+    drawGMeter(0, 0);
+    drawHistoryChart();
+  </script>
+</body>
+</html>
